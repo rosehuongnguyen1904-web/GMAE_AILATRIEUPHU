@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI LÀ TRIỆU PHÚ - ESTER (AUDIO VERSION)</title>
+    <style>
+        :root {
+            --bg-color: #000839;
+            --accent-color: #00a8ff;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+            --btn-bg: linear-gradient(to bottom, #102a71 0%, #000839 100%);
+            --text-color: #ffffff;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        #game-container {
+            width: 95%; max-width: 1200px; height: 90vh;
+            display: grid; grid-template-columns: 3fr 1fr; gap: 20px;
+            padding: 20px; box-sizing: border-box;
+        }
+
+        /* Screens */
+        #start-screen, #result-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #001f66 0%, #000839 100%);
+            z-index: 100; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+
+        h1 { font-size: 3.5rem; color: #f1c40f; text-shadow: 0 0 20px rgba(241, 196, 15, 0.5); margin-bottom: 10px; }
+        .sub-title { font-size: 1.5rem; color: var(--accent-color); margin-bottom: 30px; }
+        
+        input { padding: 15px 25px; font-size: 1.2rem; border-radius: 30px; border: 2px solid var(--accent-color); background: rgba(255,255,255,0.1); color: white; margin-bottom: 20px; outline: none; }
+        
+        button.main-btn {
+            padding: 15px 50px; font-size: 1.5rem; cursor: pointer;
+            background: linear-gradient(180deg, #f39c12, #d35400);
+            border: none; border-radius: 40px; font-weight: bold; color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3); transition: 0.2s;
+        }
+        button.main-btn:hover { transform: scale(1.05); filter: brightness(1.2); }
+
+        /* Game UI */
+        .question-area {
+            display: flex; flex-direction: column; justify-content: space-between;
+            background: rgba(255, 255, 255, 0.05); padding: 30px;
+            border-radius: 20px; border: 2px solid rgba(0, 168, 255, 0.3);
+        }
+
+        .lifelines { display: flex; gap: 15px; justify-content: center; }
+        .lifeline {
+            width: 90px; height: 55px; border-radius: 50%;
+            background: var(--btn-bg); border: 2px solid #fff;
+            color: white; cursor: pointer; font-weight: bold; font-size: 0.9rem;
+            transition: 0.3s;
+        }
+        .lifeline:hover:not(.used) { background: var(--accent-color); border-color: #f1c40f; }
+        .lifeline.used { opacity: 0.3; cursor: not-allowed; filter: grayscale(1); }
+
+        .question-box {
+            text-align: center; font-size: 1.8rem; padding: 40px;
+            background: linear-gradient(90deg, transparent, rgba(0, 168, 255, 0.2), transparent);
+            border-top: 2px solid var(--accent-color); border-bottom: 2px solid var(--accent-color);
+            margin: 30px 0; min-height: 80px; display: flex; align-items: center; justify-content: center;
+        }
+
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .option-btn {
+            background: var(--btn-bg); border: 1px solid var(--accent-color);
+            padding: 20px 30px; font-size: 1.3rem; color: white;
+            border-radius: 50px; cursor: pointer; text-align: left;
+            transition: 0.2s; position: relative;
+        }
+        .option-btn:hover { background: rgba(0, 168, 255, 0.3); }
+        .option-btn.selected { background: #f1c40f !important; color: black; font-weight: bold; }
+        .option-btn.correct { background: var(--correct-color) !important; box-shadow: 0 0 20px var(--correct-color); }
+        .option-btn.wrong { background: var(--wrong-color) !important; }
+        .option-btn.hidden { visibility: hidden; }
+
+        /* Ladder */
+        .money-ladder {
+            background: rgba(0,0,0,0.4); border-radius: 15px; padding: 15px;
+            display: flex; flex-direction: column-reverse; justify-content: space-around;
+        }
+        .money-step {
+            padding: 6px 15px; font-weight: bold; font-size: 1rem; color: #f39c12;
+            display: flex; justify-content: space-between; border-radius: 5px;
+        }
+        .money-step.safe { color: #fff; }
+        .money-step.active { background: #f1c40f; color: #000; text-shadow: none; }
+
+        /* Explainer Popup */
+        #explanation-box {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #fff; color: #333; padding: 35px; border-radius: 20px;
+            width: 85%; max-width: 500px; text-align: center; z-index: 150;
+            display: none; box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+        #explanation-box p { font-size: 1.3rem; line-height: 1.5; margin: 20px 0; }
+        
+        /* Audience Chart */
+        #audience-chart { display: flex; justify-content: space-around; align-items: flex-end; height: 120px; margin: 20px 0; }
+        .bar { width: 40px; background: var(--accent-color); border-radius: 5px 5px 0 0; position: relative; transition: height 1s; }
+        .bar::after { content: attr(data-label); position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); font-weight: bold; }
+        .bar::before { content: attr(data-val); position: absolute; top: -25px; left: 50%; transform: translateX(-50%); font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <audio id="sfx-intro" src="https://www.soundboard.com/handler/DownLoadTrack.ashx?cliptoken=6f81e7d8-1111-4470-8736-2580a86770e2" preload="auto"></audio>
+    <audio id="sfx-bg" src="https://www.soundboard.com/handler/DownLoadTrack.ashx?cliptoken=5381a179-8472-4638-963e-2b132f50543e" loop preload="auto"></audio>
+    <audio id="sfx-correct" src="https://www.myinstants.com/media/sounds/correct-answer-who-wants-to-be-a-millionaire.mp3" preload="auto"></audio>
+    <audio id="sfx-wrong" src="https://www.myinstants.com/media/sounds/wrong-answer-who-wants-to-be-a-millionaire.mp3" preload="auto"></audio>
+    <audio id="sfx-lifeline" src="https://www.myinstants.com/media/sounds/lifeline-who-wants-to-be-a-millionaire.mp3" preload="auto"></audio>
+
+    <div id="start-screen">
+        <h1>AI LÀ TRIỆU PHÚ</h1>
+        <div class="sub-title">CHỦ ĐỀ: ESTER - HÓA HỌC 12</div>
+        <input type="text" id="player-name" placeholder="Nhập tên của bạn...">
+        <button class="main-btn" onclick="startGame()">BẮT ĐẦU CHƠI</button>
+    </div>
+
+    <div id="explanation-box">
+        <h2 id="feedback-title">Chính xác!</h2>
+        <div id="chart-container" style="display:none"><div id="audience-chart"></div></div>
+        <p id="explanation-text"></p>
+        <button class="main-btn" id="next-btn" onclick="nextQuestion()">TIẾP TỤC</button>
+    </div>
+
+    <div id="result-screen" style="display:none">
+        <h1 id="result-msg">CHIẾN THẮNG!</h1>
+        <p style="font-size: 1.5rem;">Bạn đã là Triệu phú Hóa học!</p>
+        <button class="main-btn" onclick="location.reload()">CHƠI LẠI</button>
+    </div>
+
+    <div id="game-container">
+        <div class="question-area">
+            <div class="lifelines">
+                <button class="lifeline" id="ll-5050" onclick="use5050()">50:50</button>
+                <button class="lifeline" id="ll-audience" onclick="useAudience()">LỚP HỌC</button>
+                <button class="lifeline" id="ll-change" onclick="useChange()">ĐỔI CÂU</button>
+            </div>
+
+            <div class="question-box" id="question-text">Đang tải câu hỏi...</div>
+
+            <div class="options-grid" id="options-container">
+                <button class="option-btn" onclick="checkAnswer(0)">A. </button>
+                <button class="option-btn" onclick="checkAnswer(1)">B. </button>
+                <button class="option-btn" onclick="checkAnswer(2)">C. </button>
+                <button class="option-btn" onclick="checkAnswer(3)">D. </button>
+            </div>
+        </div>
+
+        <div class="money-ladder" id="money-ladder"></div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Ester là hợp chất hữu cơ có nhóm chức nào sau đây?", options: ["–COOH", "–CHO", "–COO–", "–OH"], correct: 2, exp: "Ester chứa nhóm chức –COO– liên kết với gốc hydrocarbon." },
+            { q: "Công thức chung của ester đơn chức, mạch hở là", options: ["R–COOH", "R–COO–R'", "R–CHO", "R–OH"], correct: 1, exp: "R-COO-R' là cấu trúc điển hình của ester đơn chức." },
+            { q: "Ester thường được tạo từ phản ứng giữa", options: ["alcohol và acid carboxylic", "alcohol và base", "aldehyde và alcohol", "acid và base"], correct: 0, exp: "Phản ứng ester hóa xảy ra giữa acid carboxylic và alcohol." },
+            { q: "Phản ứng tạo ester được gọi là", options: ["phản ứng trùng hợp", "phản ứng ester hóa", "phản ứng cracking", "phản ứng oxi hóa"], correct: 1, exp: "Đây là định nghĩa cơ bản trong bài Ester." },
+            { q: "Ester thường có tính chất vật lý đặc trưng là", options: ["mùi hắc", "mùi thơm", "không mùi", "mùi khai"], correct: 1, exp: "Nhiều ester có mùi thơm của hoa quả chín như chuối, dứa, táo..." },
+            { q: "Ethyl acetate có công thức cấu tạo là", options: ["CH3COOCH2CH3", "CH3COOH", "CH3CH2OH", "HCOOCH3"], correct: 0, exp: "Ethyl acetate tạo từ acid acetic (CH3COOH) và ethanol (C2H5OH)." },
+            { q: "Tên gọi của hợp chất HCOOCH3 là", options: ["methyl acetate", "methyl formate", "ethyl formate", "ethyl acetate"], correct: 1, exp: "Gốc acid là formate (HCOO-) và gốc alcohol là methyl (-CH3)." },
+            { q: "Chất xúc tác thường dùng trong phản ứng ester hóa là", options: ["HCl", "H2SO4 đặc", "NaOH", "NaCl"], correct: 1, exp: "H2SO4 đặc vừa làm xúc tác vừa hút nước để chuyển dịch cân bằng." },
+            { q: "Phản ứng ester hóa là phản ứng", options: ["thuận nghịch", "một chiều", "phân hủy", "thế"], correct: 0, exp: "Phản ứng ester hóa không hoàn toàn nên là phản ứng thuận nghịch." },
+            { q: "Để tăng hiệu suất phản ứng ester hóa người ta thường", options: ["thêm nước", "tách nước", "thêm NaOH", "thêm muối"], correct: 1, exp: "Tách nước giúp cân bằng chuyển dịch theo chiều thuận (tạo ester)." },
+            { q: "Hợp chất CH3COOCH3 có tên gọi là", options: ["methyl acetate", "ethyl acetate", "methyl formate", "ethyl formate"], correct: 0, exp: "Acid acetic + methyl alcohol → methyl acetate." },
+            { q: "Ester nào sau đây được tạo từ formic acid?", options: ["CH3COOCH3", "HCOOCH3", "CH3COOC2H5", "CH3COOH"], correct: 1, exp: "Formic acid có công thức HCOOH, tạo ra các ester dạng HCOOR." },
+            { q: "Ester thường được ứng dụng nhiều nhất trong", options: ["sản xuất kim loại", "sản xuất hương liệu", "sản xuất xi măng", "sản xuất khí đốt"], correct: 1, exp: "Do có mùi thơm dễ chịu, ester dùng nhiều trong mỹ phẩm, thực phẩm." },
+            { q: "Chất nào sau đây là ester?", options: ["CH3CHO", "CH3COOCH3", "CH3COOH", "C2H5OH"], correct: 1, exp: "CH3COOCH3 (methyl acetate) là một ester điển hình." },
+            { q: "HCOOCH2CH3 có tên gọi là", options: ["methyl formate", "ethyl acetate", "ethyl formate", "methyl acetate"], correct: 2, exp: "Gốc ethyl (C2H5) kết hợp với gốc formate (HCOO)." }
+        ];
+
+        const moneyLevels = ["100", "200", "300", "500", "1.000", "2.000", "4.000", "8.000", "16.000", "32.000", "64.000", "125.000", "250.000", "500.000", "1.000.000"];
+        let currentLevel = 0;
+        let isAnswered = false;
+
+        // Sound Controls
+        const sounds = {
+            intro: document.getElementById('sfx-intro'),
+            bg: document.getElementById('sfx-bg'),
+            correct: document.getElementById('sfx-correct'),
+            wrong: document.getElementById('sfx-wrong'),
+            lifeline: document.getElementById('sfx-lifeline')
+        };
+
+        function play(key) {
+            Object.values(sounds).forEach(s => { s.pause(); s.currentTime = 0; });
+            sounds[key].play().catch(e => console.log("Audio play blocked"));
+        }
+
+        function initLadder() {
+            const ladder = document.getElementById('money-ladder');
+            moneyLevels.forEach((m, index) => {
+                const div = document.createElement('div');
+                div.className = 'money-step' + ((index === 4 || index === 9 || index === 14) ? ' safe' : '');
+                div.id = `step-${index}`;
+                div.innerHTML = `<span>${index + 1} ⬥</span> <span>${m}</span>`;
+                ladder.appendChild(div);
+            });
+        }
+
+        function startGame() {
+            const name = document.getElementById('player-name').value || "Người chơi";
+            document.getElementById('start-screen').style.display = 'none';
+            play('bg');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            if(!sounds.bg.playing) play('bg');
+            const qData = questions[currentLevel];
+            document.getElementById('question-text').innerText = qData.q;
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach((btn, i) => {
+                btn.innerText = String.fromCharCode(65 + i) + ": " + qData.options[i];
+                btn.className = 'option-btn';
+                btn.style.visibility = 'visible';
+            });
+            document.querySelectorAll('.money-step').forEach(s => s.classList.remove('active'));
+            document.getElementById(`step-${currentLevel}`).classList.add('active');
+        }
+
+        function checkAnswer(idx) {
+            if (isAnswered) return;
+            isAnswered = true;
+            const qData = questions[currentLevel];
+            const btns = document.querySelectorAll('.option-btn');
+            
+            btns[idx].classList.add('selected');
+            sounds.bg.pause();
+
+            setTimeout(() => {
+                if (idx === qData.correct) {
+                    btns[idx].classList.add('correct');
+                    play('correct');
+                    showExplanation(true, qData.exp);
+                } else {
+                    btns[idx].classList.add('wrong');
+                    btns[qData.correct].classList.add('correct');
+                    play('wrong');
+                    showExplanation(false, `Rất tiếc! Đáp án đúng là ${String.fromCharCode(65 + qData.correct)}.`);
+                }
+            }, 1500);
+        }
+
+        function showExplanation(isCorrect, text) {
+            const box = document.getElementById('explanation-box');
+            box.style.display = 'block';
+            document.getElementById('chart-container').style.display = 'none';
+            document.getElementById('feedback-title').innerText = isCorrect ? "CHÍNH XÁC!" : "KẾT THÚC";
+            document.getElementById('feedback-title').style.color = isCorrect ? "green" : "red";
+            document.getElementById('explanation-text').innerText = text;
+            
+            const nextBtn = document.getElementById('next-btn');
+            if (isCorrect) {
+                nextBtn.innerText = currentLevel === 14 ? "NHẬN THƯỞNG" : "CÂU TIẾP THEO";
+                nextBtn.onclick = currentLevel === 14 ? finishGame : nextQuestion;
+            } else {
+                nextBtn.innerText = "CHƠI LẠI";
+                nextBtn.onclick = () => location.reload();
+            }
+        }
+
+        function nextQuestion() {
+            currentLevel++;
+            document.getElementById('explanation-box').style.display = 'none';
+            loadQuestion();
+        }
+
+        function finishGame() {
+            document.getElementById('explanation-box').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'flex';
+        }
+
+        // Lifelines
+        function use5050() {
+            if (isAnswered) return;
+            play('lifeline');
+            const correct = questions[currentLevel].correct;
+            let indices = [0, 1, 2, 3].filter(i => i !== correct).sort(() => Math.random() - 0.5);
+            const btns = document.querySelectorAll('.option-btn');
+            btns[indices[0]].style.visibility = 'hidden';
+            btns[indices[1]].style.visibility = 'hidden';
+            document.getElementById('ll-5050').classList.add('used');
+            document.getElementById('ll-5050').onclick = null;
+        }
+
+        function useAudience() {
+            if (isAnswered) return;
+            play('lifeline');
+            document.getElementById('explanation-box').style.display = 'block';
+            document.getElementById('chart-container').style.display = 'block';
+            document.getElementById('feedback-title').innerText = "Ý KIẾN LỚP HỌC";
+            document.getElementById('explanation-text').innerText = "";
+            const chart = document.getElementById('audience-chart');
+            chart.innerHTML = '';
+            let p = [15, 15, 15, 15]; p[questions[currentLevel].correct] = 55;
+            ['A', 'B', 'C', 'D'].forEach((l, i) => {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = '0px';
+                bar.setAttribute('data-label', l);
+                bar.setAttribute('data-val', p[i] + '%');
+                chart.appendChild(bar);
+                setTimeout(() => bar.style.height = (p[i] * 1.2) + 'px', 100);
+            });
+            document.getElementById('next-btn').innerText = "QUAY LẠI";
+            document.getElementById('next-btn').onclick = () => { document.getElementById('explanation-box').style.display = 'none'; };
+            document.getElementById('ll-audience').classList.add('used');
+            document.getElementById('ll-audience').onclick = null;
+        }
+
+        function useChange() {
+            if (isAnswered) return;
+            play('lifeline');
+            questions[currentLevel] = { q: "Ester X có công thức phân tử C2H4O2. Tên của X là?", options: ["Methyl formate", "Ethyl acetate", "Acetic acid", "Methyl acetate"], correct: 0, exp: "C2H4O2 chỉ có thể là Methyl formate (HCOOCH3) nếu là ester." };
+            loadQuestion();
+            document.getElementById('ll-change').classList.add('used');
+            document.getElementById('ll-change').onclick = null;
+        }
+
+        window.onload = initLadder;
+    </script>
+</body>
+</html>
